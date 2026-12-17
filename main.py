@@ -3,29 +3,84 @@ from tkinter import messagebox, ttk
 from datetime import date
 from base_datos import conectar, cifrar, crear_tablas
 
+# ---------- PALETA DE COLORES ----------
+VERDE = "#1e7d46"        # color principal de la tienda
+VERDE_OSCURO = "#145c33" # barra lateral y encabezados
+VERDE_CLARO = "#e6f4ec"  # fondos suaves
+FONDO = "#f4f6f5"        # fondo general
+BLANCO = "#ffffff"
+TEXTO = "#1f2937"
+GRIS = "#6b7280"
+ROJO = "#c0392b"
+
+FUENTE_TITULO = ("Segoe UI", 20, "bold")
+FUENTE_SUBTITULO = ("Segoe UI", 12, "bold")
+FUENTE_NORMAL = ("Segoe UI", 11)
+FUENTE_BOTON = ("Segoe UI", 11, "bold")
+
 class App:
     def __init__(self, ventana):
         self.ventana = ventana
         self.ventana.title("Mini-super-GERA")
-        self.ventana.geometry("800x600")
+        self.ventana.geometry("950x620")
+        self.ventana.configure(bg=FONDO)
         self.usuario_actual = None
         self.carrito = []
+        self.configurar_estilos()
         self.mostrar_login()
+
+    def configurar_estilos(self):
+        estilo = ttk.Style()
+        estilo.theme_use("clam")
+        estilo.configure("Treeview", font=FUENTE_NORMAL, rowheight=28,
+                         background=BLANCO, fieldbackground=BLANCO, foreground=TEXTO)
+        estilo.configure("Treeview.Heading", font=FUENTE_BOTON,
+                         background=VERDE_OSCURO, foreground=BLANCO)
+        estilo.map("Treeview", background=[("selected", VERDE_CLARO)])
+        estilo.configure("TCombobox", font=FUENTE_NORMAL)
 
     def limpiar(self):
         for widget in self.ventana.winfo_children():
             widget.destroy()
 
+    def boton(self, padre, texto, comando, color=VERDE, ancho=18):
+        return tk.Button(padre, text=texto, command=comando, width=ancho,
+                         font=FUENTE_BOTON, bg=color, fg=BLANCO,
+                         activebackground=VERDE_OSCURO, activeforeground=BLANCO,
+                         relief="flat", cursor="hand2", pady=6)
+
+    def campo(self, padre, etiqueta, fila, oculto=False):
+        tk.Label(padre, text=etiqueta, font=FUENTE_NORMAL, bg=padre["bg"],
+                 fg=TEXTO).grid(row=fila, column=0, sticky="e", padx=8, pady=5)
+        entrada = tk.Entry(padre, width=32, font=FUENTE_NORMAL,
+                           show="*" if oculto else "", relief="solid", bd=1)
+        entrada.grid(row=fila, column=1, padx=8, pady=5, ipady=4)
+        return entrada
+
+    # ---------- LOGIN ----------
     def mostrar_login(self):
         self.limpiar()
-        tk.Label(self.ventana, text="Mini-super-GERA", font=("Arial", 16, "bold")).pack(pady=15)
-        tk.Label(self.ventana, text="Usuario").pack()
-        self.campo_usuario = tk.Entry(self.ventana)
-        self.campo_usuario.pack()
-        tk.Label(self.ventana, text="Contraseña").pack()
-        self.campo_contrasena = tk.Entry(self.ventana, show="*")
-        self.campo_contrasena.pack()
-        tk.Button(self.ventana, text="Iniciar sesión", command=self.iniciar_sesion).pack(pady=15)
+        barra = tk.Frame(self.ventana, bg=VERDE_OSCURO, height=90)
+        barra.pack(fill="x")
+        tk.Label(barra, text="🛒  Mini-super-GERA", font=FUENTE_TITULO,
+                 bg=VERDE_OSCURO, fg=BLANCO).pack(pady=25)
+        tarjeta = tk.Frame(self.ventana, bg=BLANCO, padx=40, pady=30,
+                           highlightbackground="#d1d5db", highlightthickness=1)
+        tarjeta.pack(pady=50)
+        tk.Label(tarjeta, text="Iniciar sesión", font=("Segoe UI", 16, "bold"),
+                 bg=BLANCO, fg=TEXTO).pack(pady=(0, 20))
+        tk.Label(tarjeta, text="Usuario", font=FUENTE_NORMAL, bg=BLANCO,
+                 fg=GRIS).pack(anchor="w")
+        self.campo_usuario = tk.Entry(tarjeta, width=30, font=FUENTE_NORMAL,
+                                      relief="solid", bd=1)
+        self.campo_usuario.pack(ipady=5, pady=(2, 12))
+        tk.Label(tarjeta, text="Contraseña", font=FUENTE_NORMAL, bg=BLANCO,
+                 fg=GRIS).pack(anchor="w")
+        self.campo_contrasena = tk.Entry(tarjeta, width=30, font=FUENTE_NORMAL,
+                                         show="*", relief="solid", bd=1)
+        self.campo_contrasena.pack(ipady=5, pady=(2, 20))
+        self.campo_contrasena.bind("<Return>", lambda e: self.iniciar_sesion())
+        self.boton(tarjeta, "Entrar", self.iniciar_sesion, ancho=28).pack()
 
     def iniciar_sesion(self):
         usuario = self.campo_usuario.get()
@@ -40,47 +95,82 @@ class App:
         conexion.close()
         if resultado:
             self.usuario_actual = resultado
-            self.mostrar_menu()
+            self.mostrar_pantalla_principal()
         else:
             messagebox.showerror("Error", "Usuario o contraseña incorrectos")
 
-    def mostrar_menu(self):
+    # ---------- ESTRUCTURA PRINCIPAL ----------
+    def mostrar_pantalla_principal(self):
         self.limpiar()
+        # Barra lateral
+        lateral = tk.Frame(self.ventana, bg=VERDE_OSCURO, width=210)
+        lateral.pack(side="left", fill="y")
+        lateral.pack_propagate(False)
+        tk.Label(lateral, text="🛒 Mini-super\nGERA", font=("Segoe UI", 16, "bold"),
+                 bg=VERDE_OSCURO, fg=BLANCO, justify="left").pack(pady=25, padx=20, anchor="w")
         nombre = self.usuario_actual[1]
         rol = self.usuario_actual[2]
-        tk.Label(self.ventana, text=f"Bienvenido, {nombre}", font=("Arial", 14, "bold")).pack(pady=10)
-        tk.Label(self.ventana, text=f"Rol: {rol}").pack(pady=5)
-        tk.Button(self.ventana, text="Cobro en caja", width=25, command=self.mostrar_caja).pack(pady=5)
-        tk.Button(self.ventana, text="Productos", width=25, command=self.mostrar_productos).pack(pady=5)
+        tk.Label(lateral, text=f"{nombre}\n{rol.capitalize()}", font=FUENTE_NORMAL,
+                 bg=VERDE_OSCURO, fg=VERDE_CLARO, justify="left").pack(padx=20, anchor="w", pady=(0, 25))
+        opciones = [("💵  Cobro en caja", self.mostrar_caja),
+                    ("📦  Productos", self.mostrar_productos)]
         if rol == "administrador":
-            tk.Button(self.ventana, text="Usuarios", width=25, command=self.mostrar_usuarios).pack(pady=5)
-            tk.Button(self.ventana, text="Cuentas de crédito", width=25, command=self.mostrar_cuentas).pack(pady=5)
-        tk.Button(self.ventana, text="Cerrar sesión", width=25, command=self.mostrar_login).pack(pady=5)
+            opciones.append(("👥  Usuarios", self.mostrar_usuarios))
+            opciones.append(("💳  Cuentas de crédito", self.mostrar_cuentas))
+        for texto, comando in opciones:
+            tk.Button(lateral, text=texto, command=comando, font=FUENTE_BOTON,
+                      bg=VERDE_OSCURO, fg=BLANCO, activebackground=VERDE,
+                      activeforeground=BLANCO, relief="flat", anchor="w",
+                      cursor="hand2", padx=20, pady=10).pack(fill="x")
+        tk.Button(lateral, text="🚪  Cerrar sesión", command=self.mostrar_login,
+                  font=FUENTE_BOTON, bg=VERDE_OSCURO, fg=BLANCO,
+                  activebackground=ROJO, activeforeground=BLANCO, relief="flat",
+                  anchor="w", cursor="hand2", padx=20, pady=10).pack(side="bottom", fill="x", pady=15)
+        # Área de contenido
+        self.contenido = tk.Frame(self.ventana, bg=FONDO)
+        self.contenido.pack(side="right", fill="both", expand=True)
+        self.mostrar_bienvenida()
+
+    def limpiar_contenido(self):
+        for widget in self.contenido.winfo_children():
+            widget.destroy()
+
+    def titulo_seccion(self, texto):
+        tk.Label(self.contenido, text=texto, font=("Segoe UI", 18, "bold"),
+                 bg=FONDO, fg=TEXTO).pack(anchor="w", padx=25, pady=(20, 15))
+
+    def mostrar_bienvenida(self):
+        self.limpiar_contenido()
+        self.titulo_seccion(f"Bienvenido, {self.usuario_actual[1]}")
+        tk.Label(self.contenido, text="Elige una sección en el menú de la izquierda para empezar.",
+                 font=FUENTE_NORMAL, bg=FONDO, fg=GRIS).pack(anchor="w", padx=25)
+
+    def crear_tabla(self, columnas, titulos):
+        tabla = ttk.Treeview(self.contenido, columns=columnas, show="headings", height=10)
+        for col, titulo in zip(columnas, titulos):
+            tabla.heading(col, text=titulo)
+            tabla.column(col, anchor="center")
+        tabla.pack(fill="both", expand=True, padx=25, pady=15)
+        return tabla
 
     # ---------- PRODUCTOS ----------
     def mostrar_productos(self):
-        self.limpiar()
-        tk.Label(self.ventana, text="Productos", font=("Arial", 14, "bold")).pack(pady=10)
-        marco = tk.Frame(self.ventana)
-        marco.pack()
+        self.limpiar_contenido()
+        self.titulo_seccion("📦 Productos")
+        marco = tk.Frame(self.contenido, bg=FONDO)
+        marco.pack(padx=25, anchor="w")
         campos = ["Código de barras", "Nombre", "Costo", "Precio", "Stock", "Categoría"]
         self.entradas = {}
         for i, campo in enumerate(campos):
-            tk.Label(marco, text=campo).grid(row=i, column=0, sticky="e", padx=5, pady=2)
-            entrada = tk.Entry(marco, width=30)
-            entrada.grid(row=i, column=1, padx=5, pady=2)
-            self.entradas[campo] = entrada
-        botones = tk.Frame(self.ventana)
-        botones.pack(pady=10)
-        tk.Button(botones, text="Registrar", command=self.registrar_producto).pack(side="left", padx=5)
-        tk.Button(botones, text="Editar seleccionado", command=self.editar_producto).pack(side="left", padx=5)
-        tk.Button(botones, text="Eliminar seleccionado", command=self.eliminar_producto).pack(side="left", padx=5)
-        tk.Button(botones, text="Volver al menú", command=self.mostrar_menu).pack(side="left", padx=5)
-        columnas = ("codigo", "nombre", "precio", "stock", "categoria")
-        self.tabla = ttk.Treeview(self.ventana, columns=columnas, show="headings", height=10)
-        for col in columnas:
-            self.tabla.heading(col, text=col.capitalize())
-        self.tabla.pack(fill="both", expand=True, padx=10, pady=10)
+            self.entradas[campo] = self.campo(marco, campo, i)
+        botones = tk.Frame(self.contenido, bg=FONDO)
+        botones.pack(padx=25, pady=10, anchor="w")
+        self.boton(botones, "Registrar", self.registrar_producto).pack(side="left", padx=4)
+        self.boton(botones, "Editar", self.editar_producto).pack(side="left", padx=4)
+        self.boton(botones, "Eliminar", self.eliminar_producto, color=ROJO).pack(side="left", padx=4)
+        self.tabla = self.crear_tabla(
+            ("codigo", "nombre", "precio", "stock", "categoria"),
+            ("Código", "Nombre", "Precio", "Stock", "Categoría"))
         self.tabla.bind("<<TreeviewSelect>>", self.cargar_seleccionado)
         self.actualizar_tabla_productos()
 
@@ -91,7 +181,7 @@ class App:
         cursor = conexion.cursor()
         cursor.execute("SELECT id_producto, codigo_barras, nombre, precio, stock, categoria FROM producto")
         for p in cursor.fetchall():
-            self.tabla.insert("", "end", iid=p[0], values=(p[1], p[2], p[3], p[4], p[5]))
+            self.tabla.insert("", "end", iid=p[0], values=(p[1], p[2], f"${p[3]:.2f}", p[4], p[5]))
         conexion.close()
 
     def cargar_seleccionado(self, evento):
@@ -176,27 +266,20 @@ class App:
 
     # ---------- USUARIOS ----------
     def mostrar_usuarios(self):
-        self.limpiar()
-        tk.Label(self.ventana, text="Usuarios del personal", font=("Arial", 14, "bold")).pack(pady=10)
-        marco = tk.Frame(self.ventana)
-        marco.pack()
+        self.limpiar_contenido()
+        self.titulo_seccion("👥 Usuarios del personal")
+        marco = tk.Frame(self.contenido, bg=FONDO)
+        marco.pack(padx=25, anchor="w")
         campos = ["Nombre", "Teléfono", "Dirección", "Nombre de usuario", "Contraseña", "Rol (administrador/cajero)"]
         self.entradas_usuario = {}
         for i, campo in enumerate(campos):
-            tk.Label(marco, text=campo).grid(row=i, column=0, sticky="e", padx=5, pady=2)
-            entrada = tk.Entry(marco, width=30, show="*" if campo == "Contraseña" else "")
-            entrada.grid(row=i, column=1, padx=5, pady=2)
-            self.entradas_usuario[campo] = entrada
-        botones = tk.Frame(self.ventana)
-        botones.pack(pady=10)
-        tk.Button(botones, text="Registrar usuario", command=self.registrar_usuario).pack(side="left", padx=5)
-        tk.Button(botones, text="Eliminar seleccionado", command=self.eliminar_usuario).pack(side="left", padx=5)
-        tk.Button(botones, text="Volver al menú", command=self.mostrar_menu).pack(side="left", padx=5)
-        columnas = ("nombre", "usuario", "rol")
-        self.tabla_usuarios = ttk.Treeview(self.ventana, columns=columnas, show="headings", height=8)
-        for col in columnas:
-            self.tabla_usuarios.heading(col, text=col.capitalize())
-        self.tabla_usuarios.pack(fill="both", expand=True, padx=10, pady=10)
+            self.entradas_usuario[campo] = self.campo(marco, campo, i, oculto=(campo == "Contraseña"))
+        botones = tk.Frame(self.contenido, bg=FONDO)
+        botones.pack(padx=25, pady=10, anchor="w")
+        self.boton(botones, "Registrar usuario", self.registrar_usuario, ancho=20).pack(side="left", padx=4)
+        self.boton(botones, "Eliminar", self.eliminar_usuario, color=ROJO).pack(side="left", padx=4)
+        self.tabla_usuarios = self.crear_tabla(
+            ("nombre", "usuario", "rol"), ("Nombre", "Usuario", "Rol"))
         self.actualizar_tabla_usuarios()
 
     def actualizar_tabla_usuarios(self):
@@ -206,7 +289,7 @@ class App:
         cursor = conexion.cursor()
         cursor.execute("SELECT id_usuario, nombre, nombre_usuario, rol FROM usuario")
         for u in cursor.fetchall():
-            self.tabla_usuarios.insert("", "end", iid=u[0], values=(u[1], u[2], u[3]))
+            self.tabla_usuarios.insert("", "end", iid=u[0], values=(u[1], u[2], u[3].capitalize()))
         conexion.close()
 
     def registrar_usuario(self):
@@ -250,27 +333,21 @@ class App:
 
     # ---------- CUENTAS DE CRÉDITO ----------
     def mostrar_cuentas(self):
-        self.limpiar()
-        tk.Label(self.ventana, text="Cuentas de crédito", font=("Arial", 14, "bold")).pack(pady=10)
-        marco = tk.Frame(self.ventana)
-        marco.pack()
+        self.limpiar_contenido()
+        self.titulo_seccion("💳 Cuentas de crédito")
+        marco = tk.Frame(self.contenido, bg=FONDO)
+        marco.pack(padx=25, anchor="w")
         campos = ["Nombre del cliente", "Contacto", "Límite de crédito"]
         self.entradas_cuenta = {}
         for i, campo in enumerate(campos):
-            tk.Label(marco, text=campo).grid(row=i, column=0, sticky="e", padx=5, pady=2)
-            entrada = tk.Entry(marco, width=30)
-            entrada.grid(row=i, column=1, padx=5, pady=2)
-            self.entradas_cuenta[campo] = entrada
-        botones = tk.Frame(self.ventana)
-        botones.pack(pady=10)
-        tk.Button(botones, text="Registrar cuenta", command=self.registrar_cuenta).pack(side="left", padx=5)
-        tk.Button(botones, text="Registrar pago", command=self.registrar_pago).pack(side="left", padx=5)
-        tk.Button(botones, text="Volver al menú", command=self.mostrar_menu).pack(side="left", padx=5)
-        columnas = ("cliente", "contacto", "limite", "saldo")
-        self.tabla_cuentas = ttk.Treeview(self.ventana, columns=columnas, show="headings", height=8)
-        for col in columnas:
-            self.tabla_cuentas.heading(col, text=col.capitalize())
-        self.tabla_cuentas.pack(fill="both", expand=True, padx=10, pady=10)
+            self.entradas_cuenta[campo] = self.campo(marco, campo, i)
+        botones = tk.Frame(self.contenido, bg=FONDO)
+        botones.pack(padx=25, pady=10, anchor="w")
+        self.boton(botones, "Registrar cuenta", self.registrar_cuenta, ancho=20).pack(side="left", padx=4)
+        self.boton(botones, "Registrar pago", self.registrar_pago, ancho=20).pack(side="left", padx=4)
+        self.tabla_cuentas = self.crear_tabla(
+            ("cliente", "contacto", "limite", "saldo"),
+            ("Cliente", "Contacto", "Límite", "Saldo"))
         self.actualizar_tabla_cuentas()
 
     def actualizar_tabla_cuentas(self):
@@ -285,7 +362,8 @@ class App:
             JOIN cliente ON cliente.id_cliente = cuenta_credito.id_cliente
         """)
         for c in cursor.fetchall():
-            self.tabla_cuentas.insert("", "end", iid=c[0], values=(c[1], c[2], c[3], c[4]))
+            self.tabla_cuentas.insert("", "end", iid=c[0],
+                                      values=(c[1], c[2], f"${c[3]:.2f}", f"${c[4]:.2f}"))
         conexion.close()
 
     def registrar_cuenta(self):
@@ -319,9 +397,11 @@ class App:
             return
         ventana_pago = tk.Toplevel(self.ventana)
         ventana_pago.title("Registrar pago")
-        tk.Label(ventana_pago, text="Monto del pago").pack(pady=5)
-        campo_monto = tk.Entry(ventana_pago)
-        campo_monto.pack(pady=5)
+        ventana_pago.configure(bg=BLANCO)
+        tk.Label(ventana_pago, text="Monto del pago", font=FUENTE_NORMAL,
+                 bg=BLANCO).pack(pady=10, padx=30)
+        campo_monto = tk.Entry(ventana_pago, font=FUENTE_NORMAL, relief="solid", bd=1)
+        campo_monto.pack(padx=30, ipady=4)
         def guardar():
             try:
                 monto = float(campo_monto.get())
@@ -338,46 +418,53 @@ class App:
             conexion.close()
             ventana_pago.destroy()
             self.actualizar_tabla_cuentas()
-        tk.Button(ventana_pago, text="Guardar pago", command=guardar).pack(pady=10)
+        self.boton(ventana_pago, "Guardar pago", guardar, ancho=20).pack(pady=15)
 
     # ---------- COBRO EN CAJA ----------
     def mostrar_caja(self):
-        self.limpiar()
+        self.limpiar_contenido()
         self.carrito = []
-        tk.Label(self.ventana, text="Cobro en caja", font=("Arial", 14, "bold")).pack(pady=10)
-        marco = tk.Frame(self.ventana)
-        marco.pack()
-        tk.Label(marco, text="Código de barras").grid(row=0, column=0, padx=5)
-        self.campo_codigo = tk.Entry(marco, width=25)
-        self.campo_codigo.grid(row=0, column=1, padx=5)
+        self.titulo_seccion("💵 Cobro en caja")
+        marco = tk.Frame(self.contenido, bg=FONDO)
+        marco.pack(padx=25, anchor="w")
+        tk.Label(marco, text="Código de barras", font=FUENTE_NORMAL, bg=FONDO).grid(row=0, column=0, padx=5)
+        self.campo_codigo = tk.Entry(marco, width=25, font=FUENTE_NORMAL, relief="solid", bd=1)
+        self.campo_codigo.grid(row=0, column=1, padx=5, ipady=4)
         self.campo_codigo.bind("<Return>", lambda evento: self.agregar_al_carrito())
-        tk.Label(marco, text="Cantidad").grid(row=0, column=2, padx=5)
-        self.campo_cantidad = tk.Entry(marco, width=8)
+        self.campo_codigo.focus_set()
+        tk.Label(marco, text="Cantidad", font=FUENTE_NORMAL, bg=FONDO).grid(row=0, column=2, padx=5)
+        self.campo_cantidad = tk.Entry(marco, width=8, font=FUENTE_NORMAL, relief="solid", bd=1)
         self.campo_cantidad.insert(0, "1")
-        self.campo_cantidad.grid(row=0, column=3, padx=5)
-        tk.Button(marco, text="Agregar", command=self.agregar_al_carrito).grid(row=0, column=4, padx=5)
-        columnas = ("producto", "precio", "cantidad", "subtotal")
-        self.tabla_carrito = ttk.Treeview(self.ventana, columns=columnas, show="headings", height=10)
-        for col in columnas:
-            self.tabla_carrito.heading(col, text=col.capitalize())
-        self.tabla_carrito.pack(fill="both", expand=True, padx=10, pady=10)
-        self.etiqueta_totales = tk.Label(self.ventana, text="Subtotal: $0.00   IVA (16%): $0.00   Total: $0.00", font=("Arial", 12, "bold"))
-        self.etiqueta_totales.pack(pady=5)
-        marco_pago = tk.Frame(self.ventana)
-        marco_pago.pack(pady=5)
-        tk.Label(marco_pago, text="Método de pago").pack(side="left", padx=5)
-        self.metodo_pago = ttk.Combobox(marco_pago, values=["efectivo", "tarjeta", "credito"], state="readonly", width=12)
+        self.campo_cantidad.grid(row=0, column=3, padx=5, ipady=4)
+        self.boton(marco, "Agregar", self.agregar_al_carrito, ancho=12).grid(row=0, column=4, padx=8)
+        self.tabla_carrito = self.crear_tabla(
+            ("producto", "precio", "cantidad", "subtotal"),
+            ("Producto", "Precio", "Cantidad", "Subtotal"))
+        # Panel de totales
+        panel = tk.Frame(self.contenido, bg=VERDE_CLARO, padx=20, pady=12)
+        panel.pack(fill="x", padx=25)
+        self.etiqueta_totales = tk.Label(panel, text="Subtotal: $0.00    IVA (16%): $0.00",
+                                         font=FUENTE_NORMAL, bg=VERDE_CLARO, fg=TEXTO)
+        self.etiqueta_totales.pack(side="left")
+        self.etiqueta_total = tk.Label(panel, text="TOTAL: $0.00",
+                                       font=("Segoe UI", 20, "bold"), bg=VERDE_CLARO, fg=VERDE_OSCURO)
+        self.etiqueta_total.pack(side="right")
+        marco_pago = tk.Frame(self.contenido, bg=FONDO)
+        marco_pago.pack(padx=25, pady=12, anchor="w")
+        tk.Label(marco_pago, text="Método de pago", font=FUENTE_NORMAL, bg=FONDO).pack(side="left", padx=5)
+        self.metodo_pago = ttk.Combobox(marco_pago, values=["efectivo", "tarjeta", "credito"],
+                                        state="readonly", width=12, font=FUENTE_NORMAL)
         self.metodo_pago.set("efectivo")
         self.metodo_pago.pack(side="left", padx=5)
-        tk.Label(marco_pago, text="Cuenta de crédito (si aplica)").pack(side="left", padx=5)
-        self.combo_cuentas = ttk.Combobox(marco_pago, state="readonly", width=25)
+        tk.Label(marco_pago, text="Cuenta de crédito (si aplica)", font=FUENTE_NORMAL,
+                 bg=FONDO).pack(side="left", padx=5)
+        self.combo_cuentas = ttk.Combobox(marco_pago, state="readonly", width=25, font=FUENTE_NORMAL)
         self.combo_cuentas.pack(side="left", padx=5)
         self.cargar_cuentas_combo()
-        botones = tk.Frame(self.ventana)
-        botones.pack(pady=10)
-        tk.Button(botones, text="Cobrar", width=15, command=self.cobrar).pack(side="left", padx=5)
-        tk.Button(botones, text="Vaciar carrito", width=15, command=self.mostrar_caja).pack(side="left", padx=5)
-        tk.Button(botones, text="Volver al menú", width=15, command=self.mostrar_menu).pack(side="left", padx=5)
+        botones = tk.Frame(self.contenido, bg=FONDO)
+        botones.pack(padx=25, anchor="w")
+        self.boton(botones, "💵 Cobrar", self.cobrar, ancho=16).pack(side="left", padx=4)
+        self.boton(botones, "Vaciar carrito", self.mostrar_caja, color=GRIS, ancho=16).pack(side="left", padx=4)
 
     def cargar_cuentas_combo(self):
         conexion = conectar()
@@ -412,17 +499,20 @@ class App:
             messagebox.showerror("Error", f"Stock insuficiente. Disponible: {stock}")
             return
         self.carrito.append((id_producto, nombre, precio, cantidad))
-        self.tabla_carrito.insert("", "end", values=(nombre, precio, cantidad, precio * cantidad))
+        self.tabla_carrito.insert("", "end",
+                                  values=(nombre, f"${precio:.2f}", cantidad, f"${precio * cantidad:.2f}"))
         self.actualizar_totales()
         self.campo_codigo.delete(0, "end")
         self.campo_cantidad.delete(0, "end")
         self.campo_cantidad.insert(0, "1")
+        self.campo_codigo.focus_set()
 
     def actualizar_totales(self):
         subtotal = sum(item[2] * item[3] for item in self.carrito)
         iva = subtotal * 0.16
         total = subtotal + iva
-        self.etiqueta_totales.config(text=f"Subtotal: ${subtotal:.2f}   IVA (16%): ${iva:.2f}   Total: ${total:.2f}")
+        self.etiqueta_totales.config(text=f"Subtotal: ${subtotal:.2f}    IVA (16%): ${iva:.2f}")
+        self.etiqueta_total.config(text=f"TOTAL: ${total:.2f}")
         return subtotal, iva, total
 
     def cobrar(self):
@@ -446,7 +536,6 @@ class App:
                 messagebox.showerror("Error", "La venta supera el límite de crédito del cliente")
                 conexion.close()
                 return
-        # Registrar la venta
         cursor.execute(
             "INSERT INTO venta (fecha, subtotal, iva, total, metodo_pago, id_usuario, id_cuenta) VALUES (?, ?, ?, ?, ?, ?, ?)",
             (str(date.today()), subtotal, iva, total, metodo, self.usuario_actual[0], id_cuenta)
@@ -457,7 +546,6 @@ class App:
                 "INSERT INTO detalle_venta (cantidad, precio_unitario, subtotal, id_venta, id_producto) VALUES (?, ?, ?, ?, ?)",
                 (cantidad, precio, precio * cantidad, id_venta, id_producto)
             )
-            # Actualizar inventario automáticamente (RF-09)
             cursor.execute("UPDATE producto SET stock = stock - ? WHERE id_producto = ?", (cantidad, id_producto))
         if metodo == "credito":
             cursor.execute("UPDATE cuenta_credito SET saldo = saldo + ? WHERE id_cuenta = ?", (total, id_cuenta))
